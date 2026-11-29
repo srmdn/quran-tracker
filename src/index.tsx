@@ -23,9 +23,17 @@ import { isPendingRole } from "./lib/roles.ts";
 import { t } from "./lib/i18n.ts";
 import type { Env } from "./types.ts";
 import { APP_NAME } from "./config.ts";
+import { applyAutomaticFreezes } from "./lib/streak.ts";
 
 // Initialize database tables
 initializeDatabase();
+
+// Run shortly after each WIB day boundary and retry after temporary failures.
+function runAutomaticFreezes() {
+  try { applyAutomaticFreezes(); } catch (error) { console.error("[freeze] automatic protection failed:", error); }
+}
+runAutomaticFreezes();
+setInterval(runAutomaticFreezes, 60_000);
 
 // Clean expired sessions on startup
 cleanExpiredSessions();

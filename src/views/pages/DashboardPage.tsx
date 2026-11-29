@@ -88,7 +88,9 @@ export const DashboardPage: FC<{
   totalActiveUsers: number;
   freezeCreditsLeft: number;
   todayFrozen: boolean;
-  hasTodayLog: boolean;
+  yesterdayFrozen: boolean;
+  freezeOption: string | null;
+  freezeCreditMonth: string;
   success?: string;
   error?: string;
 
@@ -103,8 +105,8 @@ export const DashboardPage: FC<{
 }> = (props) => {
   const {user, lang, todayWib, target, todayTilawah, todayMurojaah, streak,
     activityTotals, monthlyRank, heatmap, heatmapYear, heatmapYears, recentLogs,
-    fastabiqEntry, totalKhatam, totalActiveUsers, freezeCreditsLeft, todayFrozen,
-    hasTodayLog, success, error, view, kind, coverage, week, lastPositions,
+    fastabiqEntry, totalKhatam, totalActiveUsers, freezeCreditsLeft, todayFrozen, yesterdayFrozen, freezeOption,
+    freezeCreditMonth, success, error, view, kind, coverage, week, lastPositions,
     historyCount, historyPage, historyFilter} = props;
   const needsTarget = !target;
   const tilawahTarget = targetValue(target, "tilawah");
@@ -132,12 +134,50 @@ export const DashboardPage: FC<{
   function amount(juz:number, selected:TargetUnit) {
     return new Intl.NumberFormat("id-ID",{maximumFractionDigits:2}).format(selected === "pages" ? juz*PAGES_PER_JUZ : juz);
   }
+  const streakCard = (
+          <section class="streak-card reveal reveal-delay-2" aria-labelledby="streak-title">
+            <div class="streak-top">
+              <div class="streak-seal">
+                <strong>{streak.current_streak}</strong>
+                <span>{t(lang, "days")}</span>
+              </div>
+              <div>
+                <h3 id="streak-title">{t(lang, "memberStreakTitle")}</h3>
+                <p>{fill(t(lang, "memberStreakBest"), { days: String(streak.longest_streak) })}</p>
+              </div>
+            </div>
+            <div class="streak-actions">
+              {yesterdayFrozen && <span class="small muted">{t(lang, "freezeYesterdayNotice")}</span>}
+              {todayFrozen ? (
+                <span class="freeze-pill">
+                  <Icon name="snow" size={14} />
+                  {t(lang, "memberFrozenToday")}
+                </span>
+              ) : freezeOption ? (
+                <form method="post" action="/dashboard/freeze">
+                  <CsrfInput />
+                  <input type="hidden" name="date" value={freezeOption} />
+                  <button class="btn btn-secondary btn-sm" type="submit">
+                    <Icon name="snow" size={15} />
+                    {freezeOption === todayWib ? t(lang, "freezeProtectToday") : fill(t(lang, "freezeProtectYesterday"), { date: shortDate(freezeOption, lang) })}
+                  </button>
+                </form>
+              ) : streak.current_streak === 0 ? (
+                <span class="small muted">{t(lang, "startLoggingStreak")}</span>
+              ) : null}
+              <span class="small muted">
+                {freezeCreditsLeft} {t(lang, "freezeCreditsLeft")} ({new Intl.DateTimeFormat(lang === "id" ? "id-ID" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${freezeCreditMonth}-01T00:00:00Z`))})
+              </span>
+            </div>
+          </section>
+  );
   const historyUrl=(filter:string,page=1)=>`/dashboard/history?kind=${filter}&page=${page}`;
   return <MemberLayout title={title} user={user} lang={lang} currentPath={currentPath} showTargetButton>
     <div class="page-head"><div><p class="eyebrow">{longDate(todayWib,lang)}</p><h1>{title}</h1><p>{user.name.split(" ")[0]} · {t(lang,"visualDashboardLead")}</p></div></div>
     {success && <div class="alert alert-success" role="status">{success}</div>}
     {error && <div class="alert alert-error" role="alert">{error}</div>}
     {view === "today" && <div class="visual-dashboard">
+      {streakCard}
       <section class="visual-hero" aria-label={t(lang,"todayProgress")}>
         <div class="hero-types" aria-label={t(lang,"logPageEyebrow")}>
           <a href="/dashboard?kind=tilawah" aria-current={kind==="tilawah"?"true":undefined}><Icon name="book" size={15}/>Tilawah</a>
@@ -233,39 +273,7 @@ export const DashboardPage: FC<{
             </div>
           </section>
       </div><aside class="side-stack">
-          <section class="streak-card reveal reveal-delay-2" aria-labelledby="streak-title">
-            <div class="streak-top">
-              <div class="streak-seal">
-                <strong>{streak.current_streak}</strong>
-                <span>{t(lang, "days")}</span>
-              </div>
-              <div>
-                <h3 id="streak-title">{t(lang, "memberStreakTitle")}</h3>
-                <p>{fill(t(lang, "memberStreakBest"), { days: String(streak.longest_streak) })}</p>
-              </div>
-            </div>
-            <div class="streak-actions">
-              {todayFrozen ? (
-                <span class="freeze-pill">
-                  <Icon name="snow" size={14} />
-                  {t(lang, "memberFrozenToday")}
-                </span>
-              ) : streak.current_streak > 0 && !hasTodayLog && freezeCreditsLeft > 0 ? (
-                <form method="post" action="/dashboard/freeze">
-                  <CsrfInput />
-                  <button class="btn btn-secondary btn-sm" type="submit">
-                    <Icon name="snow" size={15} />
-                    {t(lang, "freezeProtectToday")}
-                  </button>
-                </form>
-              ) : streak.current_streak === 0 ? (
-                <span class="small muted">{t(lang, "startLoggingStreak")}</span>
-              ) : null}
-              <span class="small muted">
-                {freezeCreditsLeft} {t(lang, "freezeCreditsLeft")}
-              </span>
-            </div>
-          </section>
+          {streakCard}
 
           <section class="verse-mini reveal reveal-delay-3" aria-label={t(lang, "fastabiqDashboardLabel")}>
             <p class="arabic" lang="ar" dir="rtl">{fastabiqEntry.verseArabic}</p>
