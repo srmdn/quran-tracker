@@ -3,7 +3,7 @@ import { authMiddleware, memberMiddleware } from "../middleware/auth.ts";
 import { db } from "../db/connection.ts";
 import { getCurrentMonthUserActivityRank, getUserActivityTotals } from "../lib/activity-calc.ts";
 import { getUserTarget, getTodayTilawahTotal, getTodayMurojaahTotal, upsertUserTarget } from "../lib/targets.ts";
-import { getUserStreak, getYearActivityHeatmap, getFreezeCreditsLeft, isFrozen, applyFreeze } from "../lib/streak.ts";
+import { getUserStreak, getYearActivityHeatmap, getFreezeCreditsLeft, isFrozen, applyFreeze, getFreezeOption } from "../lib/streak.ts";
 import { getWibDateYmd, getWibYearMonth } from "../lib/wib-date.ts";
 import { parsePage } from "../lib/validation.ts";
 import { PAGES_PER_JUZ } from "../lib/format-juz.ts";
@@ -53,9 +53,12 @@ const renderDashboard: Handler<Env> = (c) => {
   // Freeze credits
   const { year: wy, month: wm } = getWibYearMonth();
   const yearMonth = `${wy}-${String(wm).padStart(2, "0")}`;
-  const freezeCreditsLeft = getFreezeCreditsLeft(user.id, yearMonth);
   const todayFrozen = isFrozen(user.id, todayWib);
-  const hasTodayLog = (todayTilawah > 0 || todayMurojaah > 0);
+  const yesterday = new Date(new Date(`${todayWib}T00:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
+  const yesterdayFrozen = isFrozen(user.id, yesterday);
+  const freezeOption = getFreezeOption(user.id, todayWib);
+  const freezeCreditMonth = freezeOption?.slice(0, 7) ?? yearMonth;
+  const freezeCreditsLeft = getFreezeCreditsLeft(user.id, freezeCreditMonth);
 
   // Annual heatmap: selected year from ?year= (clamped to available years), default current year
   const currentYear = parseInt(todayWib.slice(0, 4), 10);
@@ -185,7 +188,9 @@ const renderDashboard: Handler<Env> = (c) => {
       totalActiveUsers={totalActiveUsers}
       freezeCreditsLeft={freezeCreditsLeft}
       todayFrozen={todayFrozen}
-      hasTodayLog={hasTodayLog}
+      yesterdayFrozen={yesterdayFrozen}
+      freezeOption={freezeOption}
+      freezeCreditMonth={freezeCreditMonth}
       success={c.req.query("success")}
       error={c.req.query("error")}
     />
@@ -233,20 +238,22 @@ dashboard.post("/set-target", async (c) => {
 
 import { t } from "../lib/i18n.ts";
 
-dashboard.post("/freeze", (c) => {
+dashboard.post("/freeze", async (c) => {
   const user = c.get("user");
   const lang = c.get("lang");
   const todayWib = getWibDateYmd();
-  const result = applyFreeze(user.id, todayWib);
+  const body = await c.req.parseBody();
+  const date = typeof body.date === "string" ? body.date : todayWib;
+  const result = applyFreeze(user.id, date, todayWib);
 
   if (!result.ok) {
     const msgKey = result.error === "no_credits" ? "freezeNoCredits"
       : result.error === "already_frozen" ? "freezeAlready"
-      : "freezeNoStreak";
+      : "freezeUnavailable";
     return c.redirect(`/dashboard?error=${encodeURIComponent(t(lang, msgKey))}`);
   }
 
-  return c.redirect(`/dashboard?success=${encodeURIComponent(t(lang, "freezeApplied"))}`);
+  return c.redirect(`/dashboard?success=${encodeURIComponent(t(lang, "freezeAppliedDate").replace("{date}", date))}`);
 });
 
 export { dashboard as dashboardRoutes };
