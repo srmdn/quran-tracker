@@ -88,7 +88,7 @@ activity.get("/leaderboard", (c) => {
     for (const s of streakRows) {
       streakMap.set(s.user_id, {
         current_streak: s.current_streak,
-        streak_active: isStreakActive(s.last_active_date, todayWib),
+        streak_active: s.current_streak > 0 && isStreakActive(s.last_active_date, todayWib),
       });
     }
 

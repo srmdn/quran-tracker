@@ -61,7 +61,7 @@ export function getWibMonthRange(year: number, month: number): { from: string; t
   return { from, to };
 }
 
-export function validateWibLogDate(input: string): {
+export function validateWibLogDate(input: string, todayWib = getWibDateYmd()): {
   ok: boolean;
   date?: string;
   error?: string;
@@ -70,7 +70,6 @@ export function validateWibLogDate(input: string): {
     return { ok: false, error: "Date must be in YYYY-MM-DD format." };
   }
 
-  const todayWib = getWibDateYmd();
   const diffDays = ymdToEpochDay(todayWib) - ymdToEpochDay(input);
 
   if (diffDays < 0) {

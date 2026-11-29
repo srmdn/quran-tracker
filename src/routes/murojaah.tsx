@@ -5,7 +5,7 @@ import { consumeRateLimit } from "../lib/rate-limit.ts";
 import { getWibDateYmd, getWibYearMonth, getWibMonthRange, validateWibLogDate } from "../lib/wib-date.ts";
 import { getUserMonthScore, notifyOvertakenUsers } from "../lib/overtaken-email.ts";
 import { getUserTarget, getTodayMurojaahTotal, MUROJAAH_DAILY_CEILING_JUZ } from "../lib/targets.ts";
-import { checkAndUpdateStreak, rebuildStreak } from "../lib/streak.ts";
+import { checkAndUpdateStreak, reconcileReading, reconcileDeletedReading } from "../lib/streak.ts";
 import { getUserActivityTotals } from "../lib/activity-calc.ts";
 import { parseLogSubmission } from "../lib/log-validate.ts";
 import { parsePage } from "../lib/validation.ts";
@@ -110,8 +110,9 @@ murojaah.post("/", async (c) => {
   const body = await c.req.parseBody();
 
   // Validate date
-  const inputDate = ((body.date_wib as string) || getWibDateYmd()).trim();
-  const dateCheck = validateWibLogDate(inputDate);
+  const streakToday = getWibDateYmd();
+  const inputDate = ((body.date_wib as string) || streakToday).trim();
+  const dateCheck = validateWibLogDate(inputDate, streakToday);
   if (!dateCheck.ok || !dateCheck.date) return c.redirect(redirectWith("error", dateCheck.error || t(lang, "invalidDate")));
 
   // Parse + validate shared fields
@@ -130,16 +131,18 @@ murojaah.post("/", async (c) => {
   const { from: mFrom, to: mTo } = getWibMonthRange(wy, wm);
   const scoreBefore = getUserMonthScore(user.id, mFrom, mTo);
 
-  // Insert log
-  db.prepare(
-    "INSERT INTO murojaah_logs (user_id, date_wib, juz_amount, repetition_count, start_surah, start_ayah, start_juz, end_surah, end_ayah, end_juz, log_unit, log_amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-  ).run(user.id, dateCheck.date, juzAmount, repetitionCount, startSurah, startAyah, startJuz, endSurah, endAyah, endJuz, logUnit, logAmount);
+  const newStreak = db.transaction(() => {
+    db.prepare(
+      "INSERT INTO murojaah_logs (user_id, date_wib, juz_amount, repetition_count, start_surah, start_ayah, start_juz, end_surah, end_ayah, end_juz, log_unit, log_amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ).run(user.id, dateCheck.date!, juzAmount, repetitionCount, startSurah, startAyah, startJuz, endSurah, endAyah, endJuz, logUnit, logAmount);
+    reconcileReading(user.id, dateCheck.date!, streakToday);
+    return dateCheck.date === streakToday ? checkAndUpdateStreak(user.id, streakToday) : 0;
+  }).immediate();
 
   // Notify overtaken users
   notifyOvertakenUsers(user, scoreBefore, mFrom, mTo).catch(() => {});
 
   // Update streak
-  const newStreak = checkAndUpdateStreak(user.id, getWibDateYmd());
   if (newStreak > 0 && isStreakMilestone(newStreak)) {
     sendStreakMilestoneEmail(user, newStreak).catch(() => {});
   }
@@ -242,8 +245,10 @@ murojaah.post("/logs/:id/delete", (c) => {
     return c.redirect(redirectWith("error", t(lang, "entriesOlderThan7")));
   }
 
-  db.prepare("DELETE FROM murojaah_logs WHERE id = ?").run(logId);
-  rebuildStreak(user.id);
+  db.transaction(() => {
+    db.prepare("DELETE FROM murojaah_logs WHERE id = ?").run(logId);
+    reconcileDeletedReading(user.id, log.date_wib);
+  }).immediate();
 
   return c.redirect(redirectWith("success", t(lang, "entryDeleted")));
 });
