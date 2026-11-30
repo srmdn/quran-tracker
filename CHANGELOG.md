@@ -14,11 +14,15 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- Protect eligible missed days automatically with four monthly freeze credits,
+  show streak controls on the daily dashboard, and return a credit when a
+  reading replaces a frozen day
 - Log submission accepts an explicit amount without start or end position, keeps visible start/end surah and ayah fields, supports half-page inputs, rejects start-after-end, same-position, and incomplete positions, and stores nullable ending positions safely
 - Retired public program enrollment (`/enroll`) and admin enrollment management routes while preserving historical enrollment records
 
 ### Security
 
+- Update Hono to 4.13.16 to address runtime dependency advisories
 - Upgrade Hono to 4.13.13 and add a production dependency audit gate
 - Add CSRF tokens and origin validation to state-changing requests
 - Remove user data from inline admin confirmation handlers and validate display names

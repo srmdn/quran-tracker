@@ -17,7 +17,7 @@ if grep -E "$PATTERN" "$COMMIT_MSG_FILE" >/dev/null 2>&1; then
   echo "Remove these lines before committing:"
   grep -En "$PATTERN" "$COMMIT_MSG_FILE" | sed 's/^/  /'
   echo
-  echo "See docs/AI-COMMIT-CLEANUP.md for cleanup steps."
+  echo "See CONTRIBUTING.md and coordinate before rewriting shared history."
   exit 1
 fi
 

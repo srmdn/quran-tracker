@@ -4,10 +4,12 @@
 
 Report vulnerabilities privately. Do not open public issues for active vulnerabilities.
 
-- Primary contact: GitHub private security advisory on this repository
-- Alternate: open a GitHub security advisory if direct contact is not available
+If **Report a vulnerability** is available on the repository Security tab,
+use it to submit a private report. Otherwise, email the maintainer at
+[mail@saidwp.com](mailto:mail@saidwp.com).
 
 Include:
+
 - affected versions/commits
 - reproduction steps or proof of concept
 - impact assessment
@@ -26,12 +28,14 @@ Please wait for a fix or agreed mitigation window before public disclosure.
 ## Scope
 
 In scope:
+
 - Authentication and session handling
 - Authorization bypass (accessing other users' data)
 - Input validation and injection vulnerabilities
 - Data exposure
 
 Out of scope:
+
 - Denial of service against the live service
 - Social engineering
 - Issues requiring physical access
