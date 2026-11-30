@@ -21,32 +21,23 @@ if ! git log --format='%H' "$RANGE" >/dev/null 2>&1; then
   exit 2
 fi
 
-FOUND=0
 for c in $(git log --format='%H' "$RANGE"); do
-  git show -s --format=%B "$c" | nl -ba | sed "s/^/$c\t/" >> "$TMPFILE"
+  git show -s --format=%B "$c" | grep -En "$PATTERN" | sed "s/^/$c\t/" >> "$TMPFILE" || true
 done
 
-if grep -E "$PATTERN" "$TMPFILE" >/dev/null 2>&1; then
-  FOUND=1
-fi
-
-if [ "$FOUND" -eq 1 ]; then
+if [ -s "$TMPFILE" ]; then
   echo "[attribution-check] Failed: banned attribution lines found in commit messages."
   echo
   echo "Matches:"
-  grep -En "$PATTERN" "$TMPFILE" | sed 's/^/  /'
+  cat "$TMPFILE" | sed 's/^/  /'
   echo
   echo "Fix instructions:"
   echo "1) If only the latest commit is affected:"
   echo "   git commit --amend"
   echo
-  echo "2) If older commits are affected:"
-  echo "   git rebase -i <base-commit-before-bad-commits>"
+  echo "2) For earlier or shared commits, coordinate with the maintainer before rewriting history."
   echo
-  echo "3) If history was already pushed, update remote safely:"
-  echo "   git push --force-with-lease"
-  echo
-  echo "See docs/AI-COMMIT-CLEANUP.md for full safe rewrite steps."
+  echo "See CONTRIBUTING.md for contribution guidance."
   exit 1
 fi
 

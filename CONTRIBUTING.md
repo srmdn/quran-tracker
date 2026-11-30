@@ -19,14 +19,7 @@ Prohibited in commit history:
 - AI branding lines and AI co-author trailers
 - Automated attribution text injected by AI tools (e.g. "Co-authored-by: Claude", "Generated with Claude Code")
 
-Install the pre-commit hook to catch issues locally before push:
-
-```sh
-cp scripts/pre-commit .git/hooks/pre-commit
-chmod +x .git/hooks/pre-commit
-```
-
-Or run the check manually:
+Before pushing, run the attribution check:
 
 ```sh
 scripts/check-commit-attribution.sh
@@ -36,7 +29,7 @@ scripts/check-commit-attribution.sh
 
 Apply to commit messages, docs, README, and any written content:
 
-- No em dashes (`—`). Use a colon, semicolon, or rewrite the sentence.
+- Avoid em dashes. Use a colon, semicolon, or rewrite the sentence.
 - No AI co-author trailers or AI branding in any written output.
 
 ## Testing
@@ -49,18 +42,7 @@ bun test
 
 All tests must pass. Write tests for new logic in the same commit, not as a follow-up.
 
-## Recovery if Attribution Check Fails
+## Attribution check failures
 
-- Last commit only:
-
-```sh
-git commit --amend
-```
-
-- Earlier commits:
-
-```sh
-git rebase -i <base-commit>
-```
-
-Detailed runbook: `docs/AI-COMMIT-CLEANUP.md`
+Correct the commit message before submitting a pull request. If a commit is
+already shared, coordinate with the maintainer before rewriting history.

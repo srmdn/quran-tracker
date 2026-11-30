@@ -13,7 +13,8 @@ Quran Tracker is a Bun + Hono web app for community Qur'an progress tracking. Me
 - Log tilawah and murojaah by juz or pages
 - Track surah and ayah endpoints for each entry
 - Set separate daily targets for tilawah and murojaah
-- Show streaks, khatam milestones, and a rolling activity heatmap
+- Track streaks and khatam milestones with a calendar-year activity heatmap
+- Protect streaks automatically with up to four freeze credits per WIB month
 - Rank members on a monthly leaderboard with archived snapshots
 - Support admin approval, suspension, and role management
 - Send email notifications for approvals, reminders, streaks, khatam, and snapshots
@@ -33,9 +34,13 @@ Quran Tracker is a Bun + Hono web app for community Qur'an progress tracking. Me
 
 - New accounts require admin approval before full access
 - The first signed-in user becomes `super_admin`
+- Each member receives up to four freeze credits per WIB month. When an eligible
+  day has no reading, the app uses a credit to protect the streak. The app
+  checks at startup and periodically while running; it only catches up the
+  immediately preceding missed day.
 - Khatam bonuses use strict boundary checks and once-per-day deduplication
 - Leaderboard scoring is `Tilawah * 10 + Murojaah * 7 + Khatam * 300`
-- Public entry points include `/landing` and `/login`. Program enrollment is no longer available.
+- Public entry points include `/landing` and `/login`
 
 ## Local setup
 

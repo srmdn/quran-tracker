@@ -15,8 +15,6 @@ What changed and why?
 - AI-assisted files/tasks:
 - Human validation performed:
 
-## Governance Notes
+## Security impact
 
-- Risk tier (see `docs/risk-assessment-rubric.md`):
-- Decision record needed? (Tier 2+):
-- Follow-up needed:
+Describe any security impact or write "none".
