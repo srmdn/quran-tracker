@@ -6,7 +6,7 @@ Report vulnerabilities privately. Do not open public issues for active vulnerabi
 
 If **Report a vulnerability** is available on the repository Security tab,
 use it to submit a private report. Otherwise, email the maintainer at
-[mail@saidwp.com](mailto:mail@saidwp.com).
+[mail@srmdn.com](mailto:mail@srmdn.com).
 
 Include:
 
